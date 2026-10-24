@@ -1,0 +1,48 @@
+Screen {
+    background: #090E13;
+    color: #D7E2EA;
+}
+
+Header {
+    background: #10251D;
+    color: #52F7A5;
+}
+Static{ 
+    text-align:center;
+}
+
+Footer {
+    background: #10251D;
+    color: #52F7A5;
+}
+
+.title {
+    color: #52F7A5;
+    
+    text-align: center;
+    padding: 1;
+}
+
+.subtitle {
+    color: #67D8F0;
+    text-align: center;
+    padding-bottom: 1;
+}
+
+.menu Button {
+    width: 100%;
+    margin: 1 2;
+    background: #101A22;
+    color: #52F7A5;
+    border: solid #28644C;
+}
+
+.menu Button:hover {
+    background: #1B3A2D;
+    color: white;
+}
+
+.menu Button:focus {
+    border: heavy #082f02;
+    background: #173126;
+}
