@@ -84,7 +84,6 @@ class PortfolioHomeScreen(Screen):
 
 
 class PortfolioDetailScreen(Screen):
-    """A full-screen page for each portfolio section."""
 
     def __init__(self, page_title: str, page_content: str):
         super().__init__()
