@@ -2,7 +2,7 @@
 from pathlib import Path
 
 
-from pathlib import Path
+
 
 from textual.app import App, ComposeResult  
 from textual.screen import Screen 
