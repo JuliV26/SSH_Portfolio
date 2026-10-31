@@ -1,20 +1,57 @@
 
 from pathlib import Path
 
-from textual.app import App, ComposeResult
-from textual.screen import Screen
+
+from pathlib import Path
+
+from textual.app import App, ComposeResult  
+from textual.screen import Screen 
 from textual.containers import Vertical, ScrollableContainer
-from textual.widgets import Header, Footer, Static, Button
+from textual.widgets import Header, Footer, Static, Button 
+
+from textual.binding import Binding 
 
 
 class PortfolioHomeScreen(Screen):
+
+    BINDINGS = [
+        Binding("up", "previous_item", "Previous"),
+        Binding("down", "next_item", "Next"),
+        Binding("k", "previous_item", "Previous"),
+        Binding("j", "next_item", "Next"),
+    ]
+
+    menu_ids = ["about", "projects", "skills", "contact"]
+
+    def on_mount(self) -> None:
+        self.selected_index = 0
+        self.focus_selected()
+
+    def action_next_item(self) -> None:
+        self.selected_index = (
+            self.selected_index + 1
+        ) % len(self.menu_ids)
+
+        self.focus_selected()
+
+    def action_previous_item(self) -> None:
+        self.selected_index = (
+            self.selected_index - 1
+        ) % len(self.menu_ids)
+
+        self.focus_selected()
+
+    def focus_selected(self) -> None:
+        button_id = self.menu_ids[self.selected_index]
+        self.query_one(f"#{button_id}", Button).focus()
+
     def compose(self) -> ComposeResult:
         yield Header()
 
         art = Path("art.txt").read_text(encoding="utf-8")
 
         yield Static(art, id="portfolio-art")
-        yield Static("Welcome to my digital portfolio!\n\n",id="welcome")
+        yield Static("Welcome to my digital portfolio!\n\n", id="welcome")
 
         with Vertical(id="menu"):
             yield Button("About Me", id="about")
@@ -68,7 +105,7 @@ class PortfolioHomeScreen(Screen):
                 "GitHub:\n"
                 "https://github.com/JuliV26\n\n"
                 "LinkedIn:\n"
-                "www.linkedin.com/in/juliet-valcheva-bg47262005\n\n"    
+                "www.linkedin.com/in/juliet-valcheva-bg47262005\n\n"
                 "Email:\n"
                 "j.valcheva26@gmail.com\n\n"
                 "Feel free to reach out!",
@@ -85,10 +122,21 @@ class PortfolioHomeScreen(Screen):
 
 class PortfolioDetailScreen(Screen):
 
+    BINDINGS = [
+        Binding("escape", "go_home", "Back"),
+        Binding("backspace", "go_home", "Back"),
+    ]
+
     def __init__(self, page_title: str, page_content: str):
         super().__init__()
         self.page_title = page_title
         self.page_content = page_content
+
+    def on_mount(self) -> None:
+        self.query_one("#home", Button).focus()
+
+    def action_go_home(self) -> None:
+        self.app.pop_screen()
 
     def compose(self) -> ComposeResult:
         yield Header()
