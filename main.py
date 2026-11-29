@@ -29,8 +29,7 @@ class PortfolioHomeScreen(Screen):
 
     def action_next_item(self) -> None:
         self.selected_index = (
-            self.selected_index + 1
-        ) % len(self.menu_ids)
+            self.selected_index + 1) % len(self.menu_ids)
 
         self.focus_selected()
 
