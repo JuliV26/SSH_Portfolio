@@ -1,9 +1,5 @@
 
 from pathlib import Path
-
-
-
-
 from textual.app import App, ComposeResult  
 from textual.screen import Screen 
 from textual.containers import Vertical, ScrollableContainer
