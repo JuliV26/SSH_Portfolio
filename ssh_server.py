@@ -12,7 +12,9 @@ HOST = "127.0.0.1"
 PORT = 2222
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 MAIN_FILE = os.path.join(PROJECT_DIR, "main.py")
-
+AUTHORIZED_KEYS = os.path.join(
+PROJECT_DIR, "authorized_keys", "portfolio_client.pub"
+)
 
 class PortfolioSSHServer(asyncssh.SSHServer):
 
@@ -23,7 +25,7 @@ class PortfolioSSHServer(asyncssh.SSHServer):
         print("SSH connection closed.")
         
     def begin_auth(self, username):
-     return False
+     return True
 
 
 async def main():
@@ -33,6 +35,7 @@ async def main():
     HOST,
     PORT,
     server_host_keys=["ssh_host_key"],
+    authorized_client_keys=[AUTHORIZED_KEYS],
     process_factory=handle_client,
     line_editor=False
 
