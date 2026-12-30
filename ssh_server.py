@@ -8,14 +8,16 @@ import termios
 import struct
 import sys
 
+
 HOST = "127.0.0.1"
 PORT = 2222
+MAX_CONNECTIONS = 10
+connection_limit = asyncio.Semaphore(MAX_CONNECTIONS)
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 MAIN_FILE = os.path.join(PROJECT_DIR, "main.py")
 AUTHORIZED_KEYS = os.path.join(
-PROJECT_DIR, "authorized_keys", "portfolio_client.pub"
+    PROJECT_DIR, "authorized_keys", "portfolio_client.pub"
 )
-
 class PortfolioSSHServer(asyncssh.SSHServer):
 
     def connection_made(self, conn):
@@ -27,10 +29,8 @@ class PortfolioSSHServer(asyncssh.SSHServer):
     def begin_auth(self, username):
      return True
 
-
 async def main():
-
-   async with asyncssh.create_server(
+    async with asyncssh.create_server(
     PortfolioSSHServer,
     HOST,
     PORT,
@@ -46,51 +46,56 @@ async def main():
 
 async def handle_client(process):
 
-    if process.command is not None:
+    if connection_limit.locked():
         process.exit(1)
         return
 
-    if process.subsystem is not None:
-        process.exit(1)
-        return
+    async with connection_limit:
 
-    if not process.term_type:
-        process.exit(1)
-        return
+        if process.command is not None:
+            process.exit(1)
+            return
 
-    term_size = process.term_size
-    pid, master_fd = start_portfolio(process.term_type, term_size)
+        if process.subsystem is not None:
+            process.exit(1)
+            return
 
-    input_task = asyncio.create_task(
-        forward_input(process, master_fd)
-    )
+        if not process.term_type:
+            process.exit(1)
+            return
 
-    output_task = asyncio.create_task(
-        forward_output(process, master_fd)
-    )
+        term_size = process.term_size
+        pid, master_fd = start_portfolio(process.term_type, term_size)
 
-    try:
-        done, pending = await asyncio.wait(
-            [input_task, output_task],
-            return_when=asyncio.FIRST_COMPLETED
+        input_task = asyncio.create_task(
+            forward_input(process, master_fd)
         )
 
-     
-        if input_task in done and output_task not in done:
-            os.kill(pid, 15)
-
-        for task in pending:
-            task.cancel()
-
-        await asyncio.gather(*pending, return_exceptions=True)
-
-    finally:
-        os.close(master_fd)
+        output_task = asyncio.create_task(
+            forward_output(process, master_fd)
+        )
 
         try:
-            await asyncio.to_thread(os.waitpid, pid, 0)
-        except ChildProcessError:
-            pass
+            done, pending = await asyncio.wait(
+                [input_task, output_task],
+                return_when=asyncio.FIRST_COMPLETED
+            )
+
+            if input_task in done and output_task not in done:
+                os.kill(pid, 15)
+
+            for task in pending:
+                task.cancel()
+
+            await asyncio.gather(*pending, return_exceptions=True)
+
+        finally:
+            os.close(master_fd)
+
+            try:
+                await asyncio.to_thread(os.waitpid, pid, 0)
+            except ChildProcessError:
+                pass
 
 
 def start_portfolio(term_type, term_size):
@@ -124,7 +129,10 @@ async def forward_input(process, master_fd):
 
     while True:
         try:
-            data = await process.stdin.read(1024)
+            data = await asyncio.wait_for(
+            process.stdin.read(1024),
+            timeout=300
+                                         )
 
         except asyncssh.TerminalSizeChanged as exc:
             width = exc.width
